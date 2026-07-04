@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>TruthLens - Fake News Detector</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="shell">
+        <nav class="navbar">
+            <div class="brand">
+                <div class="brand-icon">🛡️</div>
+                <span>TruthLens</span>
+            </div>
+            <div class="nav-right">
+                <div class="stat-pill">🎯 99.65% accuracy*</div>
+                <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙</button>
+            </div>
+        </nav>
+
+        <header class="hero">
+            <h1>Is this news <span class="gradient-text">real</span> or <span class="gradient-text-fake">fake</span>?</h1>
+            <p>Paste a full article for best results — short headlines give lower confidence.</p>
+        </header>
+
+        <main class="main">
+            <form method="POST" action="/predict" id="newsForm">
+                <div class="card">
+                    <div class="label-row">
+                        <span class="label">Paste news article</span>
+                        <span class="wordcount" id="wordCount">0 words</span>
+                    </div>
+                    <textarea name="news" id="newsInput" placeholder="Paste a full news article here (a few paragraphs work best)..." required>{{ news_text if news_text else '' }}</textarea>
+                    <div class="warning" id="lengthWarning">
+                        Short text may reduce accuracy — paste a fuller article for best results
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="btn-primary">Analyse</button>
+                        <button type="button" class="btn-clear" onclick="clearForm()">Clear &amp; search new</button>
+                    </div>
+                </div>
+            </form>
+
+            {% if prediction %}
+                {% if prediction == "FAKE" %}
+                    <div class="result result-fake reveal">
+                        <div class="result-head">
+                            <div class="result-icon pulse-fake">!</div>
+                            <div>
+                                <p class="result-title">Likely fake</p>
+                                <p class="result-sub">Confidence: {{ confidence }}%</p>
+                            </div>
+                        </div>
+                        <div class="bar-bg"><div class="bar-fill bar-fill-fake" data-width="{{ confidence }}"></div></div>
+                    </div>
+                {% else %}
+                    <div class="result result-real reveal">
+                        <div class="result-head">
+                            <div class="result-icon pulse-real">✓</div>
+                            <div>
+                                <p class="result-title">Likely real</p>
+                                <p class="result-sub">Confidence: {{ confidence }}%</p>
+                            </div>
+                        </div>
+                        <div class="bar-bg"><div class="bar-fill bar-fill-real" data-width="{{ confidence }}"></div></div>
+                    </div>
+                {% endif %}
+            {% endif %}
+
+            <div class="metrics">
+                <div class="metric"><div class="metric-val">99.65%</div><div class="metric-label">Accuracy</div></div>
+                <div class="metric"><div class="metric-val">44,898</div><div class="metric-label">Articles trained</div></div>
+                <div class="metric"><div class="metric-val">TF-IDF</div><div class="metric-label">Model used</div></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const textarea = document.getElementById('newsInput');
+        const wordCount = document.getElementById('wordCount');
+        const warning = document.getElementById('lengthWarning');
+
+        function updateCount() {
+            const text = textarea.value.trim();
+            const words = text.length ? text.split(/\s+/).length : 0;
+            wordCount.textContent = words + ' words';
+            if (words > 0 && words < 30) {
+                warning.classList.add('visible');
+            } else {
+                warning.classList.remove('visible');
+            }
+        }
+
+        function clearForm() {
+            textarea.value = '';
+            updateCount();
+            textarea.focus();
+            window.location.href = '/';
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            const isDark = document.body.classList.contains('dark');
+            document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+            localStorage.setItem('truthlens-theme', isDark ? 'dark' : 'light');
+        }
+
+        if (localStorage.getItem('truthlens-theme') === 'dark') {
+            document.body.classList.add('dark');
+            document.getElementById('themeBtn').textContent = '☀️';
+        }
+
+        textarea.addEventListener('input', updateCount);
+        updateCount();
+
+        document.querySelectorAll('.bar-fill').forEach(function(bar) {
+            const width = bar.getAttribute('data-width');
+            if (width) {
+                setTimeout(() => { bar.style.width = width + '%'; }, 100);
+            }
+        });
+    </script>
+</body>
+</html>
